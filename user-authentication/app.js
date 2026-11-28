@@ -11,6 +11,7 @@ const users = [];
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 
+app.use(express.static(path.join(__dirname, "public")));
 app.use(express.urlencoded({ extended: true }));
 app.use(
   session({
@@ -35,7 +36,7 @@ app.get("/", (req, res) => {
 });
 
 app.get("/login", (req, res) => {
-  res.render("login", { error: null });
+  res.render("login", { message: "" });
 });
 
 app.post("/login", async (req, res) => {
@@ -43,31 +44,31 @@ app.post("/login", async (req, res) => {
   const user = users.find((u) => u.email === email);
 
   if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-    return res.render("login", { error: "Invalid email or password" });
+    return res.render("login", { message: "Invalid email or password" });
   }
 
-  req.session.user = { name: user.name, email: user.email };
+  req.session.user = { fullname: user.fullname, email: user.email };
   res.redirect("/dashboards");
 });
 
 app.get("/signup", (req, res) => {
-  res.render("signup", { error: null });
+  res.render("signup", { message: "" });
 });
 
 app.post("/signup", async (req, res) => {
-  const { name, email, password } = req.body;
+  const { fullname, email, password } = req.body;
 
-  if (!name || !email || !password) {
-    return res.render("signup", { error: "All fields are required" });
+  if (!fullname || !email || !password) {
+    return res.render("signup", { message: "All fields are required" });
   }
 
   if (users.some((u) => u.email === email)) {
-    return res.render("signup", { error: "Email already registered" });
+    return res.render("signup", { message: "Email already registered" });
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
-  users.push({ name, email, passwordHash });
-  req.session.user = { name, email };
+  users.push({ fullname, email, passwordHash });
+  req.session.user = { fullname, email };
   res.redirect("/dashboards");
 });
 
